@@ -80,7 +80,7 @@ def home(request):
         Q(description__icontains=q)
         )
      
-    topics = Topic.objects.all()
+    topics = Topic.objects.all()[0:5]
     room_count = rooms.count() # or can just use len(), count method is faster though
     room_messages = Message.objects.filter(Q(room__topic__name__icontains=q)) # can change it to 
 
@@ -88,6 +88,7 @@ def home(request):
     return render(request, 'base/home.html', context)
 
 
+@login_required(login_url='/login')
 def room(request, pk):
     room = Room.objects.get(id=pk)
     room_messages = room.message_set.all() # .order_by('-created') all the messages in the room 
@@ -132,7 +133,7 @@ def createRoom(request):
 
     if request.method == 'POST':
         topic_name = request.POST.get('topic')
-        topic, created = Topic.objects.get_or_create(topic_name)
+        topic, created = Topic.objects.get_or_create(name=topic_name)
         
         Room.objects.create(
             host=request.user,
@@ -208,3 +209,12 @@ def updateUser(request):
 
     context = {'form':form}
     return render(request, 'base/update-user.html', context)
+
+def topicsPage(request):
+    q = request.GET.get('q') if request.GET.get('q') != None  else ''
+    topics = Topic.objects.filter(name__icontains=q)
+    return render(request, 'base/topics.html', {'topics': topics})
+
+def activityPage(request):
+    room_messages = Message.objects.all()
+    return render(request, 'base/activity.html', {'room_messages': room_messages})
